@@ -18,6 +18,10 @@ import androidx.core.content.ContextCompat
 
 
 class MainActivity : Activity() {
+    private val progressStore by lazy {
+        ProgressStore(this)
+    }
+
     private lateinit var canvas: ColoringCanvas
     private var currentPage = ColoringPage.PUPPY
     private var selectedColor: Int = Color.RED
@@ -29,18 +33,6 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         showGallery()
     }
-
-private fun isCompleted(page: ColoringPage): Boolean {
-    return getSharedPreferences("color_cottage_progress", MODE_PRIVATE)
-        .getBoolean("completed_${page.name}", false)
-}
-
-private fun setCompleted(page: ColoringPage, completed: Boolean) {
-    getSharedPreferences("color_cottage_progress", MODE_PRIVATE)
-        .edit()
-        .putBoolean("completed_${page.name}", completed)
-        .apply()
-}
 
 private fun showStickerReward(page: ColoringPage) {
     AlertDialog.Builder(this)
@@ -81,7 +73,7 @@ root.addView(testIcon)
         setPadding(0, 0, 0, 24)
     })
 
-    val earnedPages = ColoringPage.values().filter { isCompleted(it) }
+    val earnedPages = ColoringPage.values().filter { progressStore.isCompleted(it) }
 
     if (earnedPages.isEmpty()) {
         root.addView(TextView(this).apply {
@@ -233,7 +225,7 @@ val startedCount = ColoringPage.values().count { page ->
 }
 
 val completedCount = ColoringPage.values().count { page ->
-    isCompleted(page)
+    progressStore.isCompleted(page)
 }
 
 val totalCount = ColoringPage.values().size
@@ -286,7 +278,7 @@ root.addView(Button(this).apply {
 })
 
     ColoringPage.values().forEach { page ->
-        val completed = isCompleted(page)
+        val completed = progressStore.isCompleted(page)
 
 val card = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL
@@ -333,7 +325,7 @@ val progressFile = File(filesDir, "progress_${page.name}.png")
 
 card.addView(TextView(this).apply {
 
-    val completed = isCompleted(page)
+    val completed = progressStore.isCompleted(page)
 
     text = when {
         completed -> "🏆 Completed"
@@ -463,9 +455,9 @@ val done = Button(this).apply {
     setOnClickListener {
         canvas.saveProgress()
 
-        val alreadyCompleted = isCompleted(currentPage)
+        val alreadyCompleted = progressStore.isCompleted(currentPage)
 
-        setCompleted(currentPage, true)
+        progressStore.setCompleted(currentPage, true)
 
         if (alreadyCompleted) {
             Toast.makeText(this@MainActivity, "Already completed!", Toast.LENGTH_SHORT).show()
